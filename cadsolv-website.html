@@ -382,7 +382,7 @@ footer a:hover{color:var(--orange)}
       Who has access:  Anyone
     Click Deploy and allow the permissions when Google asks
     (Advanced -> Go to project -> Allow).
- 4. Copy the "Web app URL" and paste it into cadsolv-website.html:
+ 4. Copy the "Web app URL" and paste it into the website file:
       const GAS_URL = 'https://script.google.com/macros/s/XXXX/exec';
  5. If you edit this script later: Deploy -> Manage deployments -> Edit -> New version.
 */
@@ -444,7 +444,6 @@ function doPost(e) {
 function doGet() {
   return ContentService.createTextOutput('CADSOLV mailer is running.');
 }
-
 </script>
 <script>
 const MAIL = 'cadsolvengineering@gmail.com';
@@ -554,7 +553,11 @@ async function deliver(fields, subject, autoreply){
     await postViaIframe(fields, subject, autoreply); return;
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.success === false || data.success === 'false') throw new Error(data.message || 'Request failed');
+  if (!res.ok || data.success === false || data.success === 'false') {
+    const err = new Error(data.message || ('HTTP ' + res.status));
+    err.activation = /activat|confirm/i.test(err.message);
+    throw err;
+  }
 }
 
 function wireForm(form, opt){
@@ -576,11 +579,14 @@ function wireForm(form, opt){
       last = Date.now();
       msg.textContent = opt.success; form.reset();
     } catch (err) {
+      console.error('Form send failed:', err);
       const body = Object.entries(fields).map(([k,v]) => k + ': ' + v).join('\n');
       const href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(opt.subject(fields)) + '&body=' + encodeURIComponent(body);
       msg.classList.add('err'); msg.style.color = '';
       msg.innerHTML = 'Sorry, we could not send this right now. Please <a href="' + href + '">send it by email</a> or call 6379867472.';
-    } finally { btn.disabled = false; btn.textContent = label; }
+      if (/[?&]debug/.test(location.search))
+        msg.innerHTML += '<br><small>Details: ' + esc(err.message || err) + (err.activation ? ' — open the company Gmail, find the FormSubmit email and click Activate, then try again.' : '') + '</small>';
+        } finally { btn.disabled = false; btn.textContent = label; }
   });
 }
 
