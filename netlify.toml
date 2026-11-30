@@ -1,0 +1,12 @@
+# CADSOLV is a single self-contained static HTML file: no framework,
+# no package manager and no build step. Netlify publishes the repo root as-is.
+[build]
+  publish = "."
+
+# The page lives at cadsolv-website.html (there is no index.html), so serve it
+# at the site root. A 200 status rewrites rather than redirects, keeping "/" in
+# the address bar and preserving in-page anchors such as /#setup.
+[[redirects]]
+  from = "/"
+  to = "/cadsolv-website.html"
+  status = 200
